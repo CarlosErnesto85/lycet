@@ -66,12 +66,12 @@ class FormattedSignerTest extends WebTestCase
     {
         $see = new See();
         $config = $this->createMock(ConfigProviderInterface::class);
-        $reader = $this->createMock(\App\Service\FileDataReader::class);
+        $resolver = $this->createMock(\App\Service\CompanyConfigResolver::class);
 
-        new SeeFactory($config, $config, $reader, $see);
+        new SeeFactory($config, $config, $resolver, $see);
         $first = $see->getFactory()->getSigner();
 
-        new SeeFactory($config, $config, $reader, $see);
+        new SeeFactory($config, $config, $resolver, $see);
         $second = $see->getFactory()->getSigner();
 
         $this->assertInstanceOf(FormattedSigner::class, $first);
