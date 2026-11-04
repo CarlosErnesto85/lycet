@@ -123,7 +123,17 @@ class CompanyConfigResolverTest extends TestCase
             ['production', 'FE_URL', SunatEndpoints::FE_PRODUCCION],
             ['production', 'RE_URL', SunatEndpoints::RETENCION_PRODUCCION],
             ['production', 'GUIA_URL', SunatEndpoints::GUIA_PRODUCCION],
+            ['production', 'AUTH_URL', 'https://api-seguridad.sunat.gob.pe/v1'],
+            ['production', 'API_URL', 'https://api-cpe.sunat.gob.pe/v1'],
         ];
+    }
+
+    public function testResolveGreUrlsInBetaFallBackToEnv()
+    {
+        $resolver = $this->makeResolver('', ['AUTH_URL' => 'https://env/auth', 'API_URL' => 'https://env/api']);
+
+        $this->assertSame('https://env/auth', $resolver->resolve(['environment' => 'beta'], 'AUTH_URL'));
+        $this->assertSame('https://env/api', $resolver->resolve(['environment' => 'beta'], 'API_URL'));
     }
 
     public function testResolveRootUrlOverridesPreset()

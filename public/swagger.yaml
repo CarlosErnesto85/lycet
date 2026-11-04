@@ -1131,9 +1131,11 @@ components:
         AUTH_URL:
           type: string
           nullable: true
+          description: URL efectiva de autenticación de la API de GRE. En production, sin valor en el entorno ni en la raíz, usa https://api-seguridad.sunat.gob.pe/v1
         API_URL:
           type: string
           nullable: true
+          description: URL efectiva de la API de GRE. En production, sin valor en el entorno ni en la raíz, usa https://api-cpe.sunat.gob.pe/v1
         CLIENT_ID:
           type: string
     Address:

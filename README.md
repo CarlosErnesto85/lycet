@@ -102,12 +102,16 @@ Cualquier clave (`SOL_USER`, `SOL_PASS`, `certificate`, `FE_URL`, `RE_URL`, `GUI
 
 1. El bloque del entorno activo: `environments[<environment>]`.
 2. La raíz de la empresa.
-3. Solo para `FE_URL`, `RE_URL` y `GUIA_URL`, y solo si el entorno activo se llama `beta` o `production`: las URLs oficiales
-   de SUNAT (`Greenter\Ws\Services\SunatEndpoints`). Por eso `beta` y `production` se pueden activar sin definir un bloque.
+3. Solo si el entorno activo se llama `beta` o `production`: las URLs oficiales de SUNAT. `FE_URL`, `RE_URL` y `GUIA_URL`
+   salen de `Greenter\Ws\Services\SunatEndpoints` en ambos entornos. En `production` también `AUTH_URL` y `API_URL` (API de
+   GRE): `https://api-seguridad.sunat.gob.pe/v1` y `https://api-cpe.sunat.gob.pe/v1`. SUNAT no tiene un beta oficial de la
+   API de GRE, por eso `beta` toma esas dos claves del `.env`. Así, `beta` y `production` se pueden activar sin definir un
+   bloque.
 4. El archivo `.env`.
 
 > Las URLs definidas en la raíz de la empresa tienen prioridad sobre las URLs oficiales de SUNAT. Si quiere que un entorno
-> `production` use las URLs de SUNAT, no defina `FE_URL`/`RE_URL`/`GUIA_URL` en la raíz (o defínalas dentro de cada bloque).
+> `production` use las URLs de SUNAT, no defina `FE_URL`/`RE_URL`/`GUIA_URL`/`AUTH_URL`/`API_URL` en la raíz (o defínalas
+> dentro de cada bloque).
 
 Si una empresa no tiene `environment`, se comporta como hasta ahora (raíz → `.env`), por lo que los archivos existentes siguen
 funcionando sin cambios.

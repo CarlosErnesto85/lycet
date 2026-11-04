@@ -16,8 +16,10 @@ use Greenter\Ws\Services\SunatEndpoints;
  *
  *  1. environments[<active environment>][key]
  *  2. company root [key]
- *  3. SUNAT official endpoints (only FE_URL/RE_URL/GUIA_URL and only when the
- *     active environment is one of the reserved names "beta" / "production")
+ *  3. SUNAT official endpoints, only when the active environment is one of the
+ *     reserved names "beta" / "production": FE_URL/RE_URL/GUIA_URL for both, plus
+ *     the GRE API AUTH_URL/API_URL for "production" (SUNAT has no official GRE
+ *     beta, so "beta" falls back to .env for those keys)
  *  4. .env (only for keys listed in ENV_KEYS)
  */
 class CompanyConfigResolver
@@ -25,6 +27,12 @@ class CompanyConfigResolver
     public const ENV_BETA = 'beta';
     public const ENV_PRODUCTION = 'production';
     public const PRESET_ENVIRONMENTS = [self::ENV_BETA, self::ENV_PRODUCTION];
+
+    /**
+     * SUNAT GRE API endpoints for production (same values as the Greenter\Api defaults).
+     */
+    public const GRE_AUTH_PRODUCCION = 'https://api-seguridad.sunat.gob.pe/v1';
+    public const GRE_API_PRODUCCION = 'https://api-cpe.sunat.gob.pe/v1';
 
     /**
      * Keys that fall back to the .env configuration.
@@ -46,6 +54,8 @@ class CompanyConfigResolver
             'FE_URL' => SunatEndpoints::FE_PRODUCCION,
             'RE_URL' => SunatEndpoints::RETENCION_PRODUCCION,
             'GUIA_URL' => SunatEndpoints::GUIA_PRODUCCION,
+            'AUTH_URL' => self::GRE_AUTH_PRODUCCION,
+            'API_URL' => self::GRE_API_PRODUCCION,
         ],
     ];
 
