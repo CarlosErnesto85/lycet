@@ -147,6 +147,7 @@ services:
             - '@App\Service\CompanyConfigResolver'
             - '@Greenter\Api'
             - '%kernel.cache_dir%'
+            - '@App\Service\Greenter\FormattedSigner'
 
     App\Service\ConsultCdrServiceFactory:
         public: true

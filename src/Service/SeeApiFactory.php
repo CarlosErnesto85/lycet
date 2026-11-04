@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use Greenter\Api;
+use Greenter\XMLSecLibs\Sunat\SignedXml;
 
 class SeeApiFactory
 {
@@ -13,6 +14,7 @@ class SeeApiFactory
     private CompanyConfigResolver $resolver;
     private Api $see;
     private string $cacheDir;
+    private SignedXml $signer;
 
     /**
      * SeeApiFactory constructor.
@@ -21,14 +23,16 @@ class SeeApiFactory
      * @param CompanyConfigResolver $resolver
      * @param Api $see
      * @param string $cacheDir
+     * @param SignedXml $signer Signer for the per-company Api instances (FormattedSigner)
      */
-    public function __construct(ConfigProviderInterface $config, ConfigProviderInterface $fileProvider, CompanyConfigResolver $resolver, Api $see, string $cacheDir)
+    public function __construct(ConfigProviderInterface $config, ConfigProviderInterface $fileProvider, CompanyConfigResolver $resolver, Api $see, string $cacheDir, SignedXml $signer)
     {
         $this->config = $config;
         $this->fileProvider = $fileProvider;
         $this->resolver = $resolver;
         $this->see = $see;
         $this->cacheDir = $cacheDir;
+        $this->signer = $signer;
     }
 
     public function build(?string $ruc): Api
@@ -45,13 +49,14 @@ class SeeApiFactory
     /**
      * Companies may override AUTH_URL/API_URL (per environment), and Greenter\Api only
      * accepts endpoints at construction time, so a dedicated instance is built.
+     * It reuses the injected signer so the XML keeps the FormattedSigner format.
      */
     private function buildForCompany(array $company): Api
     {
         $api = new Api([
             'auth' => (string) $this->resolver->resolve($company, 'AUTH_URL'),
             'cpe' => (string) $this->resolver->resolve($company, 'API_URL'),
-        ]);
+        ], null, $this->signer);
         $api->setBuilderOptions(['cache' => $this->cacheDir]);
 
         list ($ruc, $user) = $this->getRucAndUser((string) $this->resolver->resolve($company, 'SOL_USER'));
