@@ -383,16 +383,16 @@
         },
         {
             "name": "greenter/core",
-            "version": "v5.3.0",
+            "version": "v5.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thegreenter/core.git",
-                "reference": "f0093a08d13bf5564e2c32869541de04ba73d7de"
+                "reference": "ad9425577d82a5fb3455e42e6ddb0475acb1006a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thegreenter/core/zipball/f0093a08d13bf5564e2c32869541de04ba73d7de",
-                "reference": "f0093a08d13bf5564e2c32869541de04ba73d7de",
+                "url": "https://api.github.com/repos/thegreenter/core/zipball/ad9425577d82a5fb3455e42e6ddb0475acb1006a",
+                "reference": "ad9425577d82a5fb3455e42e6ddb0475acb1006a",
                 "shasum": ""
             },
             "require": {
@@ -428,9 +428,9 @@
             ],
             "support": {
                 "forum": "https://community.greenter.dev/",
-                "source": "https://github.com/thegreenter/core/tree/v5.3.0"
+                "source": "https://github.com/thegreenter/core/tree/v5.4.0"
             },
-            "time": "2026-06-08T19:26:33+00:00"
+            "time": "2026-11-10T20:09:13+00:00"
         },
         {
             "name": "greenter/gre-api",
@@ -490,7 +490,7 @@
         },
         {
             "name": "greenter/htmltopdf",
-            "version": "v5.3.0",
+            "version": "v5.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thegreenter/htmltopdf.git",
@@ -543,13 +543,13 @@
             ],
             "support": {
                 "forum": "https://community.greenter.dev/",
-                "source": "https://github.com/thegreenter/htmltopdf/tree/v5.3.0"
+                "source": "https://github.com/thegreenter/htmltopdf/tree/v5.4.0"
             },
             "time": "2023-01-11T17:16:13+00:00"
         },
         {
             "name": "greenter/lite",
-            "version": "v5.3.0",
+            "version": "v5.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thegreenter/lite.git",
@@ -604,22 +604,22 @@
             "support": {
                 "forum": "https://community.greenter.dev/",
                 "issues": "https://github.com/thegreenter/lite/issues",
-                "source": "https://github.com/thegreenter/lite/tree/v5.3.0"
+                "source": "https://github.com/thegreenter/lite/tree/v5.4.0"
             },
             "time": "2026-02-25T19:23:52+00:00"
         },
         {
             "name": "greenter/report",
-            "version": "v5.3.0",
+            "version": "v5.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thegreenter/report.git",
-                "reference": "47d0072321f1c6685958edf1ba73abd40e8d94b3"
+                "reference": "a20324803fd22399e7797888daed5f9de38500aa"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thegreenter/report/zipball/47d0072321f1c6685958edf1ba73abd40e8d94b3",
-                "reference": "47d0072321f1c6685958edf1ba73abd40e8d94b3",
+                "url": "https://api.github.com/repos/thegreenter/report/zipball/a20324803fd22399e7797888daed5f9de38500aa",
+                "reference": "a20324803fd22399e7797888daed5f9de38500aa",
                 "shasum": ""
             },
             "require": {
@@ -663,22 +663,22 @@
             ],
             "support": {
                 "forum": "https://community.greenter.dev/",
-                "source": "https://github.com/thegreenter/report/tree/v5.3.0"
+                "source": "https://github.com/thegreenter/report/tree/v5.4.0"
             },
-            "time": "2026-02-25T19:23:44+00:00"
+            "time": "2026-11-10T20:09:22+00:00"
         },
         {
             "name": "greenter/ws",
-            "version": "v5.3.0",
+            "version": "v5.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thegreenter/ws.git",
-                "reference": "1bba7a82658235baa009d3a8a17ebf65011ad48e"
+                "reference": "922c6e9ec44f333f6099b33d7186efb597eaa983"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thegreenter/ws/zipball/1bba7a82658235baa009d3a8a17ebf65011ad48e",
-                "reference": "1bba7a82658235baa009d3a8a17ebf65011ad48e",
+                "url": "https://api.github.com/repos/thegreenter/ws/zipball/922c6e9ec44f333f6099b33d7186efb597eaa983",
+                "reference": "922c6e9ec44f333f6099b33d7186efb597eaa983",
                 "shasum": ""
             },
             "require": {
@@ -728,22 +728,22 @@
             ],
             "support": {
                 "forum": "https://community.greenter.dev/",
-                "source": "https://github.com/thegreenter/ws/tree/v5.3.0"
+                "source": "https://github.com/thegreenter/ws/tree/v5.4.0"
             },
-            "time": "2023-05-03T05:20:55+00:00"
+            "time": "2026-11-10T20:09:13+00:00"
         },
         {
             "name": "greenter/xml",
-            "version": "v5.3.0",
+            "version": "v5.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thegreenter/xml.git",
-                "reference": "027ac6a54526d3bc8996fc04acb4d098cabc291b"
+                "reference": "d5fe6768e7cceaa2f22c35119c09e043b0badf82"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thegreenter/xml/zipball/027ac6a54526d3bc8996fc04acb4d098cabc291b",
-                "reference": "027ac6a54526d3bc8996fc04acb4d098cabc291b",
+                "url": "https://api.github.com/repos/thegreenter/xml/zipball/d5fe6768e7cceaa2f22c35119c09e043b0badf82",
+                "reference": "d5fe6768e7cceaa2f22c35119c09e043b0badf82",
                 "shasum": ""
             },
             "require": {
@@ -753,7 +753,7 @@
             },
             "require-dev": {
                 "greenter/data": "^5.0",
-                "greenter/ubl-validator": "^2.0",
+                "greenter/ubl-validator": "^2.3",
                 "phpunit/phpunit": "^9"
             },
             "type": "library",
@@ -787,9 +787,9 @@
             ],
             "support": {
                 "forum": "https://community.greenter.dev/",
-                "source": "https://github.com/thegreenter/xml/tree/v5.3.0"
+                "source": "https://github.com/thegreenter/xml/tree/v5.4.0"
             },
-            "time": "2026-06-08T19:26:31+00:00"
+            "time": "2026-11-10T20:09:17+00:00"
         },
         {
             "name": "greenter/xmldsig",

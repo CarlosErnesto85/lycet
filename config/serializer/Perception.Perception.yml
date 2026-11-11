@@ -24,3 +24,5 @@ Greenter\Model\Perception\Perception:
             type: array<Greenter\Model\Perception\PerceptionDetail>
         name:
             type: string
+        indExcepcional:
+            type: string
