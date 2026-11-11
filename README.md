@@ -148,6 +148,26 @@ curl -X PUT "http://localhost:8000/api/v1/configuration/company/20000000001/envi
   }'
 ```
 
+**Actualizar solo el certificado** (de un entorno o de la raíz, sin tocar las demás claves de `empresas.json`):
+```bash
+# entorno ya definido
+curl -X PUT "http://localhost:8000/api/v1/configuration/company/20000000001/environments/production/certificate?token=123456" \
+  -H "Content-Type: application/json" \
+  -d '{"certificate": "<certificado .pem en base64>"}'
+
+# raíz de la empresa
+curl -X PUT "http://localhost:8000/api/v1/configuration/company/20000000001/certificate?token=123456" \
+  -H "Content-Type: application/json" \
+  -d '{"certificate": "<certificado .pem en base64>"}'
+```
+- El `.pem` debe tener la clave privada sin cifrar y su certificado. Se guarda tal como se envía.
+- Si el bloque ya referencia un archivo, se sobrescribe ese archivo y `empresas.json` no cambia. Si otro entorno usa el
+  mismo archivo, también recibe el certificado nuevo; la respuesta lo indica en `sharedWith`.
+- Si no hay referencia, se crea `{ruc}-{entorno}-cert.pem` (o `{ruc}-cert.pem` en la raíz) y solo se agrega la clave
+  `certificate`.
+- No crea entornos: si el entorno no existe responde 404.
+- La respuesta incluye `subject`, `validFrom`, `validTo` y `expired`. Un certificado vencido se guarda igual.
+
 **Conmutar el entorno activo** (`beta`, `production` o el nombre de un entorno definido; se persiste en `empresas.json`):
 ```bash
 curl -X PUT "http://localhost:8000/api/v1/configuration/company/20000000001/environment?token=123456" \

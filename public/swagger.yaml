@@ -897,6 +897,46 @@ paths:
       responses:
         "200":
           description: Logo eliminado correctamente
+  /configuration/company/{ruc}/certificate:
+    put:
+      tags:
+        - configuration
+      summary: Actualizar solo el certificado de la empresa
+      description: >-
+        Reemplaza el certificado .pem de la raíz de la empresa sin cambiar ninguna otra clave de empresas.json.
+        Si la raíz ya referencia un archivo, se sobrescribe ese archivo y empresas.json no se modifica; si no,
+        se crea {ruc}-cert.pem y solo se agrega la clave certificate. Los entornos sin certificado propio heredan este.
+      operationId: updateCompanyCertificate
+      parameters:
+        - name: ruc
+          in: path
+          description: RUC de la empresa
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: Token de autenticación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificateUpdate"
+      responses:
+        "200":
+          description: Certificado actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateUpdateResult"
+        "400":
+          description: Falta el certificado, el base64 es inválido o el contenido no es un PEM con clave privada sin cifrar
+        "404":
+          description: Empresa no encontrada
   /configuration/company/{ruc}/environment:
     put:
       tags:
@@ -1005,6 +1045,53 @@ paths:
           description: Entorno eliminado correctamente
         "404":
           description: Empresa o entorno no encontrado
+  /configuration/company/{ruc}/environments/{name}/certificate:
+    put:
+      tags:
+        - configuration
+      summary: Actualizar solo el certificado de un entorno
+      description: >-
+        Reemplaza el certificado .pem de un entorno ya definido sin cambiar ninguna otra clave del bloque ni de
+        empresas.json. Si el bloque ya referencia un archivo, se sobrescribe ese archivo (también para los entornos
+        que lo comparten, listados en sharedWith) y empresas.json no se modifica; si no, se crea {ruc}-{name}-cert.pem
+        y solo se agrega la clave certificate al bloque. No crea entornos nuevos.
+      operationId: updateCompanyEnvironmentCertificate
+      parameters:
+        - name: ruc
+          in: path
+          description: RUC de la empresa
+          required: true
+          schema:
+            type: string
+        - name: name
+          in: path
+          description: Nombre de un entorno definido
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: Token de autenticación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificateUpdate"
+      responses:
+        "200":
+          description: Certificado actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateUpdateResult"
+        "400":
+          description: Nombre de entorno inválido, falta el certificado, el base64 es inválido o el contenido no es un PEM con clave privada sin cifrar
+        "404":
+          description: Empresa o entorno no encontrado
 servers:
   - url: http://lycet.api/api/v1
   - url: https://lycet.api/api/v1
@@ -1099,6 +1186,50 @@ components:
           type: string
         CLIENT_SECRET:
           type: string
+    CertificateUpdate:
+      type: object
+      required:
+        - certificate
+      properties:
+        certificate:
+          type: string
+          description: >-
+            Certificado .pem codificado en base64. Debe contener la clave privada sin cifrar y su certificado.
+            Se guarda tal como se envía.
+          example: "<certificado .pem en base64>"
+    CertificateUpdateResult:
+      type: object
+      properties:
+        ruc:
+          type: string
+          example: "20000000001"
+        environment:
+          type: string
+          nullable: true
+          description: Entorno actualizado; null para la raíz
+          example: production
+        message:
+          type: string
+          example: Certificate updated
+        subject:
+          type: string
+          nullable: true
+          description: CN del certificado
+        validFrom:
+          type: string
+          format: date-time
+        validTo:
+          type: string
+          format: date-time
+        expired:
+          type: boolean
+          description: true si el certificado ya venció (se guarda igual)
+        sharedWith:
+          type: array
+          items:
+            type: string
+          description: Otros entornos (o "root") que usan el mismo archivo y también reciben el certificado nuevo
+          example: ["beta"]
     CompanyConfiguration:
       type: object
       properties:

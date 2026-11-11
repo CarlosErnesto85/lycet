@@ -32,9 +32,12 @@ class ConfigurationControllerTest extends WebTestCase
 
     public static function tearDownAfterClass(): void
     {
-        $files = glob(self::$dataPath . '/*');
-        foreach ($files as $file) {
+        // Certificate tests store files in per-company subfolders.
+        foreach (glob(self::$dataPath . '/*/*') as $file) {
             unlink($file);
+        }
+        foreach (glob(self::$dataPath . '/*') as $file) {
+            is_dir($file) ? rmdir($file) : unlink($file);
         }
         rmdir(self::$dataPath);
     }
@@ -487,5 +490,183 @@ class ConfigurationControllerTest extends WebTestCase
         $this->assertFileDoesNotExist(self::$dataPath . '/20000000002-cert.pem');
         $this->assertFileDoesNotExist(self::$dataPath . '/20000000002-production-cert.pem');
         $this->assertArrayNotHasKey('20000000002', self::companies());
+    }
+
+    // ---- Certificate-only update. Each test seeds its own company 20000000004. ----
+
+    private const CERT_RUC = '20000000004';
+    private const SHARED_CERT = '20000000004/20000000004-cert.pem';
+
+    private static function pemFixture(): string
+    {
+        return file_get_contents(__DIR__ . '/../../Resources/cert.pem');
+    }
+
+    /**
+     * Company 20000000004: no root certificate, "beta" and "production" share one file in a
+     * subfolder (like the real data/empresas.json), and "ose" has no certificate.
+     */
+    private static function seedCertificateCompany(): void
+    {
+        $directory = self::$dataPath . '/' . self::CERT_RUC;
+        if (!is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+        file_put_contents(self::$dataPath . '/' . self::SHARED_CERT, 'old-cert');
+        @unlink(self::$dataPath . '/20000000004-cert.pem');
+        @unlink(self::$dataPath . '/20000000004-ose-cert.pem');
+
+        $path = self::$dataPath . '/empresas.json';
+        $companies = is_file($path) ? json_decode(file_get_contents($path), true) : [];
+        $companies[self::CERT_RUC] = [
+            'SOL_USER' => '20000000004MODDATOS',
+            'SOL_PASS' => 'moddatos',
+            'CLIENT_SECRET' => 'root-secret',
+            'environment' => 'beta',
+            'environments' => [
+                'beta' => [
+                    'SOL_USER' => '20000000004MODDATOS',
+                    'SOL_PASS' => 'moddatos',
+                    'certificate' => self::SHARED_CERT,
+                ],
+                'production' => [
+                    'SOL_USER' => '20000000004REAL',
+                    'SOL_PASS' => 'real',
+                    'CLIENT_SECRET' => 'prod-secret',
+                    'certificate' => self::SHARED_CERT,
+                ],
+                'ose' => [
+                    'SOL_USER' => '20000000004OSE',
+                    'SOL_PASS' => 'ose-pass',
+                    'CLIENT_SECRET' => 'ose-secret',
+                    'FE_URL' => 'https://ose.example.com/billService',
+                ],
+            ],
+        ];
+        file_put_contents($path, json_encode($companies, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    }
+
+    public function testUpdateCertificateNotFound()
+    {
+        $body = ['certificate' => base64_encode(self::pemFixture())];
+
+        $this->assertEquals(404, $this->apiRequest('PUT', '/company/99999999999/certificate', $body)->getStatusCode());
+        $this->assertEquals(
+            404,
+            $this->apiRequest('PUT', '/company/99999999999/environments/production/certificate', $body)->getStatusCode()
+        );
+
+        self::seedCertificateCompany();
+        $this->assertEquals(
+            404,
+            $this->apiRequest('PUT', '/company/20000000004/environments/ghost/certificate', $body)->getStatusCode()
+        );
+    }
+
+    public function testUpdateCertificateRejectsInvalidInput()
+    {
+        self::seedCertificateCompany();
+        $before = file_get_contents(self::$dataPath . '/empresas.json');
+        $path = '/company/20000000004/environments/production/certificate';
+
+        $this->assertEquals(400, $this->apiRequest('PUT', $path, [])->getStatusCode());
+        $this->assertEquals(400, $this->apiRequest('PUT', $path, ['certificate' => '***not-base64***'])->getStatusCode());
+        $this->assertEquals(400, $this->apiRequest('PUT', $path, ['certificate' => base64_encode('fake')])->getStatusCode());
+        $this->assertEquals(
+            400,
+            $this->apiRequest('PUT', '/company/20000000004/environments/bad%20name/certificate', [
+                'certificate' => base64_encode(self::pemFixture()),
+            ])->getStatusCode()
+        );
+
+        $this->assertSame($before, file_get_contents(self::$dataPath . '/empresas.json'));
+        $this->assertSame('old-cert', file_get_contents(self::$dataPath . '/' . self::SHARED_CERT));
+    }
+
+    public function testUpdateEnvironmentCertificateOverwritesReferencedFile()
+    {
+        self::seedCertificateCompany();
+        $before = file_get_contents(self::$dataPath . '/empresas.json');
+        $pem = self::pemFixture();
+
+        $response = $this->apiRequest('PUT', '/company/20000000004/environments/production/certificate', [
+            'certificate' => base64_encode($pem),
+        ]);
+        $this->assertEquals(200, $response->getStatusCode());
+
+        $result = json_decode($response->getContent(), true);
+        $this->assertEquals('20000000004', $result['ruc']);
+        $this->assertEquals('production', $result['environment']);
+        $this->assertSame(['beta'], $result['sharedWith']);
+        $this->assertIsBool($result['expired']);
+        $this->assertNotEmpty($result['validTo']);
+        $this->assertArrayNotHasKey('certificate', $result);
+
+        // The referenced file gets the .pem exactly as sent; empresas.json is not rewritten.
+        $this->assertSame($pem, file_get_contents(self::$dataPath . '/' . self::SHARED_CERT));
+        $this->assertSame($before, file_get_contents(self::$dataPath . '/empresas.json'));
+        $this->assertFileDoesNotExist(self::$dataPath . '/20000000004-production-cert.pem');
+    }
+
+    public function testUpdateEnvironmentCertificateWithoutReference()
+    {
+        self::seedCertificateCompany();
+        $pem = self::pemFixture();
+
+        // "ose" has no certificate: it falls back to the global cert.pem, which does not exist here.
+        $this->assertEquals(200, $this->apiRequest('PUT', '/company/20000000004/environment', ['environment' => 'ose'])->getStatusCode());
+        $before = json_decode($this->apiRequest('GET', '/company/20000000004')->getContent(), true);
+        $this->assertFalse($before['hasCertificate']);
+
+        $response = $this->apiRequest('PUT', '/company/20000000004/environments/ose/certificate', [
+            'certificate' => base64_encode($pem),
+        ]);
+        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertSame([], json_decode($response->getContent(), true)['sharedWith']);
+
+        $this->assertSame($pem, file_get_contents(self::$dataPath . '/20000000004-ose-cert.pem'));
+
+        $company = self::companies()['20000000004'];
+        $this->assertSame([
+            'SOL_USER' => '20000000004OSE',
+            'SOL_PASS' => 'ose-pass',
+            'CLIENT_SECRET' => 'ose-secret',
+            'FE_URL' => 'https://ose.example.com/billService',
+            'certificate' => '20000000004-ose-cert.pem',
+        ], $company['environments']['ose']);
+        $this->assertSame(self::SHARED_CERT, $company['environments']['beta']['certificate']);
+        $this->assertSame(self::SHARED_CERT, $company['environments']['production']['certificate']);
+        $this->assertArrayNotHasKey('certificate', $company);
+
+        $after = json_decode($this->apiRequest('GET', '/company/20000000004')->getContent(), true);
+        $this->assertTrue($after['hasCertificate']);
+    }
+
+    public function testUpdateCompanyCertificate()
+    {
+        self::seedCertificateCompany();
+        $pem = self::pemFixture();
+        $seeded = self::companies()['20000000004'];
+
+        $response = $this->apiRequest('PUT', '/company/20000000004/certificate', [
+            'certificate' => base64_encode($pem),
+        ]);
+        $this->assertEquals(200, $response->getStatusCode());
+
+        $result = json_decode($response->getContent(), true);
+        $this->assertNull($result['environment']);
+        $this->assertSame(['ose'], $result['sharedWith']); // "ose" has no own certificate, so it inherits the root one
+
+        $this->assertSame($pem, file_get_contents(self::$dataPath . '/20000000004-cert.pem'));
+        $this->assertSame('old-cert', file_get_contents(self::$dataPath . '/' . self::SHARED_CERT));
+
+        // Only the root "certificate" key is added.
+        $expected = $seeded;
+        $expected['certificate'] = '20000000004-cert.pem';
+        $this->assertSame($expected, self::companies()['20000000004']);
+
+        $this->assertEquals(200, $this->apiRequest('DELETE', '/company/20000000004')->getStatusCode());
+        $this->assertFileDoesNotExist(self::$dataPath . '/20000000004-cert.pem');
+        $this->assertFileDoesNotExist(self::$dataPath . '/' . self::SHARED_CERT);
     }
 }

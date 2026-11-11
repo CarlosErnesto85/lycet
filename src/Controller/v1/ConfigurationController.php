@@ -339,6 +339,35 @@ class ConfigurationController extends AbstractController
     }
 
     /**
+     * Replace only the root certificate of a company. No other key of empresas.json changes.
+     *
+     * @Route("/company/{ruc}/certificate", methods={"PUT"})
+     *
+     * @param string $ruc
+     * @param Request $request
+     * @return Response
+     */
+    public function updateCompanyCertificate(string $ruc, Request $request): Response
+    {
+        return $this->replaceCertificate($ruc, null, $request);
+    }
+
+    /**
+     * Replace only the certificate of an existing environment block. No other key of empresas.json changes.
+     *
+     * @Route("/company/{ruc}/environments/{name}/certificate", methods={"PUT"})
+     *
+     * @param string $ruc
+     * @param string $name
+     * @param Request $request
+     * @return Response
+     */
+    public function updateEnvironmentCertificate(string $ruc, string $name, Request $request): Response
+    {
+        return $this->replaceCertificate($ruc, $name, $request);
+    }
+
+    /**
      * @Route("/company/{ruc}/logo", methods={"PUT"})
      *
      * @param string $ruc
@@ -580,5 +609,198 @@ class ConfigurationController extends AbstractController
         }
 
         $this->unlinkDataFile($certificate);
+    }
+
+    /**
+     * Write a base64 .pem over the certificate file referenced by the company root ($environment = null)
+     * or by an environment block. The file is stored exactly as received. empresas.json is only written
+     * when the target had no certificate reference yet.
+     */
+    private function replaceCertificate(string $ruc, ?string $environment, Request $request): Response
+    {
+        $data = $this->getJsonBody($request);
+
+        if (empty($data['certificate']) || !is_string($data['certificate'])) {
+            return $this->json(['error' => 'certificate is required (base64 encoded .pem)'], Response::HTTP_BAD_REQUEST);
+        }
+
+        if ($environment !== null && !$this->isValidEnvironmentName($environment)) {
+            return $this->json(
+                ['error' => 'Invalid environment name. Allowed: letters, digits, "_", "." and "-" (max 50 chars)'],
+                Response::HTTP_BAD_REQUEST
+            );
+        }
+
+        $companies = $this->loadCompanies();
+
+        if (!isset($companies[$ruc]) || !is_array($companies[$ruc])) {
+            return $this->notFound();
+        }
+
+        $company = $companies[$ruc];
+
+        if ($environment !== null) {
+            if (!isset($company['environments'][$environment]) || !is_array($company['environments'][$environment])) {
+                return $this->notFound('Environment not found');
+            }
+            $current = $company['environments'][$environment]['certificate'] ?? null;
+            $defaultFilename = $this->environmentCertFilename($ruc, $environment);
+        } else {
+            $current = $company['certificate'] ?? null;
+            $defaultFilename = $ruc . '-cert.pem';
+        }
+
+        $pem = base64_decode($data['certificate'], true);
+        if ($pem === false) {
+            return $this->json(['error' => 'certificate is not valid base64'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $info = $this->inspectPem($pem);
+        if ($info === null) {
+            return $this->json(
+                ['error' => 'certificate must be a base64 PEM with an unencrypted private key and its certificate'],
+                Response::HTTP_BAD_REQUEST
+            );
+        }
+
+        $hasReference = is_string($current) && $current !== '';
+        $filename = $hasReference ? $current : $defaultFilename;
+
+        if (!$this->isSafeDataFilename($filename)) {
+            return $this->json(['error' => 'Stored certificate path is not allowed'], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        if (!$this->writeDataFileAtomic($filename, $pem)) {
+            return $this->json(['error' => 'Could not write the certificate file'], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        if (!$hasReference) {
+            if ($environment !== null) {
+                $companies[$ruc]['environments'][$environment]['certificate'] = $filename;
+            } else {
+                $companies[$ruc]['certificate'] = $filename;
+            }
+            $this->saveCompanies($companies);
+        }
+
+        return $this->json([
+            'ruc' => $ruc,
+            'environment' => $environment,
+            'message' => 'Certificate updated',
+            'subject' => $info['subject'],
+            'validFrom' => $info['validFrom'],
+            'validTo' => $info['validTo'],
+            'expired' => $info['expired'],
+            'sharedWith' => $this->certificateUsers($company, $filename, $environment),
+        ]);
+    }
+
+    /**
+     * Check that $pem holds a certificate and its matching unencrypted private key.
+     * Returns the certificate details, or null when the content is not usable for signing.
+     */
+    private function inspectPem(string $pem): ?array
+    {
+        $cert = @openssl_x509_read($pem);
+        $key = @openssl_pkey_get_private($pem);
+
+        if ($cert === false || $key === false || !openssl_x509_check_private_key($cert, $key)) {
+            return null;
+        }
+
+        $parsed = openssl_x509_parse($cert);
+        if (!is_array($parsed)) {
+            return null;
+        }
+
+        $subject = $parsed['subject']['CN'] ?? null;
+        if (is_array($subject)) {
+            $subject = implode(', ', $subject);
+        }
+
+        $validFrom = $parsed['validFrom_time_t'] ?? null;
+        $validTo = $parsed['validTo_time_t'] ?? null;
+
+        return [
+            'subject' => $subject,
+            'validFrom' => $validFrom !== null ? date(DATE_ATOM, (int) $validFrom) : null,
+            'validTo' => $validTo !== null ? date(DATE_ATOM, (int) $validTo) : null,
+            'expired' => $validTo !== null && (int) $validTo < time(),
+        ];
+    }
+
+    /**
+     * Names of the other places that use the certificate file: "root" and/or environment names.
+     * When the root certificate changes, environments without their own certificate inherit it.
+     */
+    private function certificateUsers(array $company, string $filename, ?string $environment): array
+    {
+        $users = [];
+
+        if ($environment !== null && ($company['certificate'] ?? null) === $filename) {
+            $users[] = 'root';
+        }
+
+        $environments = isset($company['environments']) && is_array($company['environments'])
+            ? $company['environments']
+            : [];
+
+        foreach ($environments as $name => $block) {
+            $name = (string) $name;
+            if ($name === $environment || !is_array($block)) {
+                continue;
+            }
+
+            $blockCertificate = $block['certificate'] ?? null;
+            $inheritsRoot = $environment === null && empty($blockCertificate);
+
+            if ($blockCertificate === $filename || $inheritsRoot) {
+                $users[] = $name;
+            }
+        }
+
+        return $users;
+    }
+
+    /**
+     * A data file reference must stay inside the data directory: relative, without "..".
+     */
+    private function isSafeDataFilename(string $filename): bool
+    {
+        if ($filename === '' || strpos($filename, "\0") !== false) {
+            return false;
+        }
+
+        if (preg_match('#^([A-Za-z]:|[\\\\/])#', $filename) === 1) {
+            return false;
+        }
+
+        return preg_match('#(^|[\\\\/])\.\.([\\\\/]|$)#', $filename) !== 1;
+    }
+
+    /**
+     * Write a data file through a temporary file and a rename, so a failed write never leaves a partial file.
+     */
+    private function writeDataFileAtomic(string $filename, string $content): bool
+    {
+        $path = $this->dataFile($filename);
+        $directory = dirname($path);
+
+        if (!is_dir($directory) && !@mkdir($directory, 0755, true) && !is_dir($directory)) {
+            return false;
+        }
+
+        $temporary = $path . '.tmp';
+        if (@file_put_contents($temporary, $content) === false) {
+            return false;
+        }
+
+        if (!@rename($temporary, $path)) {
+            @unlink($temporary);
+
+            return false;
+        }
+
+        return true;
     }
 }
