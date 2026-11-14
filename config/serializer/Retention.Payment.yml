@@ -7,4 +7,4 @@ Greenter\Model\Retention\Payment:
         fecha:
             type: DateTime
         numero:
-            type: integer
+            type: int
