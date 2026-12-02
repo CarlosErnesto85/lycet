@@ -2,9 +2,7 @@
 
 namespace App\Service;
 
-use App\Service\Greenter\FormattedSigner;
 use Greenter\See;
-use Greenter\XMLSecLibs\Sunat\SignedXml;
 
 class SeeFactory
 {
@@ -41,14 +39,6 @@ class SeeFactory
         $this->fileProvider = $fileProvider;
         $this->resolver = $resolver;
         $this->see = $see;
-
-        // Wrap the original signer with FormattedSigner to format XML before signing.
-        // See is a shared service, so skip wrapping if a previous SeeFactory already did it.
-        $factory = $this->see->getFactory();
-        $originalSigner = $factory->getSigner();
-        if (!$originalSigner instanceof FormattedSigner) {
-            $factory->setSigner(new FormattedSigner($originalSigner ?? new SignedXml()));
-        }
     }
 
     public function build(string $class, ?string $ruc): See

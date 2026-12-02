@@ -48,7 +48,8 @@ class FormattedSigner extends SignedXml
             $cleanRazonSocial = preg_replace('/[^A-Za-z0-9_\-]/', '', $razonSocial);
             $signId = 'Sign' . $ruc . '-' . $cleanRazonSocial;
             // 2. Reemplazar URI en el XML sin firmar
-            $content = str_replace('#GREENTER-SIGN', '#' . $signId, $content);
+            // greenter/xml >= 5.5 emits #GreenterSign; older versions emitted #GREENTER-SIGN.
+            $content = str_replace(['#GREENTER-SIGN', '#GreenterSign'], '#' . $signId, $content);
         }
 
         // 3. Formatear el XML (debe ser antes de firmar)
