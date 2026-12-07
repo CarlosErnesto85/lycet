@@ -62,22 +62,18 @@ class FormattedSignerTest extends WebTestCase
         $this->assertTrue((new SignedXml())->verifyXml($xml), 'Digital signature must verify');
     }
 
-    public function testSeeFactoryDoesNotWrapSignerTwice()
+    public function testSeeServiceUsesFormattedSignerOnce()
     {
-        $see = new See();
-        $config = $this->createMock(ConfigProviderInterface::class);
-        $resolver = $this->createMock(\App\Service\CompanyConfigResolver::class);
+        // greenter/lite 5.5 reads the signer given to the See constructor (FeFactory::setSigner is ignored).
+        $see = static::getContainer()->get(See::class);
 
-        new SeeFactory($config, $config, $resolver, $see);
-        $first = $see->getFactory()->getSigner();
-
-        new SeeFactory($config, $config, $resolver, $see);
-        $second = $see->getFactory()->getSigner();
+        $signer = new \ReflectionProperty(See::class, 'signer');
+        $signer->setAccessible(true);
+        $first = $signer->getValue($see);
 
         $this->assertInstanceOf(FormattedSigner::class, $first);
-        $this->assertSame($first, $second, 'Signer must not be re-wrapped');
 
-        $inner = (new \ReflectionProperty(FormattedSigner::class, 'innerSigner'));
+        $inner = new \ReflectionProperty(FormattedSigner::class, 'innerSigner');
         $inner->setAccessible(true);
         $this->assertNotInstanceOf(FormattedSigner::class, $inner->getValue($first));
     }

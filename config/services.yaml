@@ -87,6 +87,8 @@ services:
 
     Greenter\See:
         public: true
+        arguments:
+            $signer: '@App\Service\Greenter\FormattedSigner'
         calls:
             - [setCachePath, ['%kernel.cache_dir%']]
 
