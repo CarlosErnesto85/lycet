@@ -1,0 +1,1479 @@
+# Base de la especificación OpenAPI (editar aquí, NO en public/swagger.yaml).
+# Los schemas de los modelos de Greenter se generan desde config/serializer/*.yml
+# con: php bin/console app:openapi:dump
+# Aquí solo van paths, respuestas y schemas que no son modelos; también se puede
+# agregar description/example a un modelo declarándolo con las propiedades a enriquecer.
+openapi: 3.0.0
+info:
+  description: API REST basado en Greenter - Facturación Electrónica.
+  version: "1.3"
+  title: Lycet API
+  contact:
+    name: Giancarlos Salas
+    email: giansalex@gmail.com
+tags:
+  - name: invoice
+    description: Facturas y Boletas
+  - name: note
+    description: Notas de Credito y Debito
+  - name: summary
+    description: Resumen Diario de Boletas
+  - name: voided
+    description: Comunicacion de Bajas
+  - name: despatch
+    description: Guía de Remisión
+  - name: retention
+    description: Comprobante de Retenciones
+  - name: perception
+    description: Comprobante de Percepciones
+  - name: reversion
+    description: Comunicacion de Reversiones
+  - name: configuration
+    description: Configuraciones
+  - name: sale
+    description: Ventas en General
+security:
+  - ApiToken: []
+paths:
+  /invoice/send:
+    post:
+      tags:
+        - invoice
+      summary: Enviar una Factura o Boleta
+      description: Retorna la respuesta de SUNAT y el XML firmado
+      operationId: sendInvoice
+      requestBody:
+        $ref: "#/components/requestBodies/Invoice"
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+        "400":
+          description: Error de Validación
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /invoice/xml:
+    post:
+      tags:
+        - invoice
+      summary: Generar el XML de una factura o boleta
+      description: Retorna el XML
+      operationId: getInvoiceXml
+      requestBody:
+        $ref: "#/components/requestBodies/Invoice"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            text/xml:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /invoice/pdf:
+    post:
+      tags:
+        - invoice
+      summary: Generar el PDF de una factura o boleta
+      description: Retorna el Pdf
+      operationId: getInvoicePdf
+      requestBody:
+        $ref: "#/components/requestBodies/InvoicePdf"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            application/pdf:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /invoice/status:
+    get:
+      tags:
+        - invoice
+      summary: Obtiene el estado del CDR de una Factura o Boleta
+      description: Retorna el CDR desde SUNAT
+      operationId: getInvoiceStatus
+      parameters:
+        - name: tipo
+          in: query
+          description: Tipo de comprobante (Ej. 01, 03)
+          required: true
+          schema:
+            type: string
+        - name: serie
+          in: query
+          description: Serie del comprobante (Ej. F001)
+          required: true
+          schema:
+            type: string
+        - name: numero
+          in: query
+          description: Número correlativo del comprobante
+          required: true
+          schema:
+            type: string
+        - name: ruc
+          in: query
+          description: RUC de empresa (Múltiples Empresas)
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResult"
+  /note/send:
+    post:
+      tags:
+        - note
+      summary: Envia nota de credito o debito
+      description: Retorna la respuesta de SUNAT y el XML firmado
+      operationId: sendNote
+      requestBody:
+        $ref: "#/components/requestBodies/Note"
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+        "400":
+          description: Error de Validación
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /note/xml:
+    post:
+      tags:
+        - note
+      summary: Generar el XML de una nota de crédito o débito
+      description: Retorna el XML
+      operationId: getNoteXml
+      requestBody:
+        $ref: "#/components/requestBodies/Note"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            text/xml:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /note/pdf:
+    post:
+      tags:
+        - note
+      summary: Generar el PDF de una nota de crédito o débito
+      description: Retorna el PDF
+      operationId: getNotePdf
+      requestBody:
+        $ref: "#/components/requestBodies/NotePdf"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            application/pdf:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /note/status:
+    get:
+      tags:
+        - note
+      summary: Obtiene el estado del CDR de una Nota de Crédito o Débito
+      description: Retorna el CDR desde SUNAT
+      operationId: getNoteStatus
+      parameters:
+        - name: tipo
+          in: query
+          description: Tipo de comprobante (07 o 08)
+          required: true
+          schema:
+            type: string
+        - name: serie
+          in: query
+          description: Serie del comprobante (Ej. FC01)
+          required: true
+          schema:
+            type: string
+        - name: numero
+          in: query
+          description: Número correlativo del comprobante
+          required: true
+          schema:
+            type: string
+        - name: ruc
+          in: query
+          description: RUC de empresa (Múltiples Empresas)
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResult"
+  /summary/send:
+    post:
+      tags:
+        - summary
+      summary: Enviar una Resumen diario de Boletas
+      description: Retorna la respuesta de SUNAT y el XML firmado
+      operationId: sendSummary
+      requestBody:
+        $ref: "#/components/requestBodies/Summary"
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummaryResponse"
+        "400":
+          description: Error de Validación
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /summary/xml:
+    post:
+      tags:
+        - summary
+      summary: Generar el XML de un resumen diario
+      description: Retorna el XML
+      operationId: getSummaryXml
+      requestBody:
+        $ref: "#/components/requestBodies/Summary"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            text/xml:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /summary/pdf:
+    post:
+      tags:
+        - summary
+      summary: Generar el PDF de un resumen diario
+      description: Retorna el PDF
+      operationId: getSummaryPdf
+      requestBody:
+        $ref: "#/components/requestBodies/Summary"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            application/pdf:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /summary/status:
+    get:
+      tags:
+        - summary
+      summary: Obtiene el estado del ticket
+      description: Retorna el XML
+      operationId: getSummaryStatus
+      parameters:
+        - name: ticket
+          in: query
+          description: Ticket de Resumen diario
+          schema:
+            type: string
+        - name: ruc
+          in: query
+          description: RUC de empresa (Multiples Empresas)
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResult"
+  /voided/send:
+    post:
+      tags:
+        - voided
+      summary: Enviar una Comunicación de Bajas
+      description: Retorna la respuesta de SUNAT y el XML firmado
+      operationId: sendVoided
+      requestBody:
+        $ref: "#/components/requestBodies/Voided"
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummaryResponse"
+        "400":
+          description: Error de Validación
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /voided/xml:
+    post:
+      tags:
+        - voided
+      summary: Generar el XML de una Comunicación de Bajas
+      description: Retorna el XML
+      operationId: getVoidedXml
+      requestBody:
+        $ref: "#/components/requestBodies/Voided"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            text/xml:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /voided/pdf:
+    post:
+      tags:
+        - voided
+      summary: Generar el PDF de una Comunicación de Bajas
+      description: Retorna el PDF
+      operationId: getVoidedPdf
+      requestBody:
+        $ref: "#/components/requestBodies/Voided"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            application/pdf:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /voided/status:
+    get:
+      tags:
+        - voided
+      summary: Obtiene el estado del ticket
+      description: Retorna el XML
+      operationId: getVoidedStatus
+      parameters:
+        - name: ticket
+          in: query
+          description: Ticket de Comunicación de baja
+          schema:
+            type: string
+        - name: ruc
+          in: query
+          description: RUC de empresa (Multiples Empresas)
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResult"
+  /despatch/send:
+    post:
+      tags:
+        - despatch
+      summary: Enviar una Guía de Remisión
+      description: Retorna la respuesta de SUNAT y el XML firmado
+      operationId: sendDespatch
+      requestBody:
+        $ref: "#/components/requestBodies/Despatch"
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummaryResponse"
+        "400":
+          description: Error de Validación
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /despatch/xml:
+    post:
+      tags:
+        - despatch
+      summary: Generar el XML de una Guía de Remisión
+      description: Retorna el XML
+      operationId: getDespatchXml
+      requestBody:
+        $ref: "#/components/requestBodies/Despatch"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            text/xml:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /despatch/status:
+    get:
+      tags:
+        - despatch
+      summary: Obtiene el estado del ticket
+      description: Retorna el CDR
+      operationId: getDespatchStatus
+      parameters:
+        - name: ticket
+          in: query
+          description: Ticket del comprobante
+          schema:
+            type: string
+        - name: ruc
+          in: query
+          description: RUC de empresa (Multiples Empresas)
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResult"
+  /despatch/pdf:
+    post:
+      tags:
+        - despatch
+      summary: Generar el Pdf de una Guía de Remisión
+      description: Retorna el Pdf
+      operationId: getDespatchPdf
+      requestBody:
+        $ref: "#/components/requestBodies/Despatch"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            application/Pdf:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /retention/send:
+    post:
+      tags:
+        - retention
+      summary: Enviar un Comprobante de Retencion
+      description: Retorna la respuesta de SUNAT y el XML firmado
+      operationId: sendRetention
+      requestBody:
+        $ref: "#/components/requestBodies/Retention"
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+        "400":
+          description: Error de Validación
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /retention/xml:
+    post:
+      tags:
+        - retention
+      summary: Generar el XML de un Comprobante de Retencion
+      description: Retorna el XML
+      operationId: getRetentionXml
+      requestBody:
+        $ref: "#/components/requestBodies/Retention"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            text/xml:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /retention/pdf:
+    post:
+      tags:
+        - retention
+      summary: Generar el pdf de un Comprobante de Retencion
+      description: Retorna el pdf
+      operationId: getRetentionpdf
+      requestBody:
+        $ref: "#/components/requestBodies/Retention"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            application/pdf:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /perception/send:
+    post:
+      tags:
+        - perception
+      summary: Enviar un Comprobante de Percepcion
+      description: Retorna la respuesta de SUNAT y el XML firmado
+      operationId: sendPerception
+      requestBody:
+        $ref: "#/components/requestBodies/Perception"
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+        "400":
+          description: Error de Validación
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /perception/xml:
+    post:
+      tags:
+        - perception
+      summary: Generar el XML de un Comprobante de Percepcion
+      description: Retorna el XML
+      operationId: getPerceptionXml
+      requestBody:
+        $ref: "#/components/requestBodies/Perception"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            text/xml:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /perception/pdf:
+    post:
+      tags:
+        - perception
+      summary: Generar el pdf de un Comprobante de Percepcion
+      description: Retorna el pdf
+      operationId: getPerceptionpdf
+      requestBody:
+        $ref: "#/components/requestBodies/Perception"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            application/pdf:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /reversion/send:
+    post:
+      tags:
+        - reversion
+      summary: Enviar un Resumen de Reversiones
+      description: Retorna la respuesta de SUNAT y el XML firmado
+      operationId: sendReversion
+      requestBody:
+        $ref: "#/components/requestBodies/Reversion"
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummaryResponse"
+        "400":
+          description: Error de Validación
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /reversion/xml:
+    post:
+      tags:
+        - voided
+      summary: Generar el XML de un Resumen de Reversiones
+      description: Retorna el XML
+      operationId: getReversionXml
+      requestBody:
+        $ref: "#/components/requestBodies/Reversion"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            text/xml:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /reversion/pdf:
+    post:
+      tags:
+        - voided
+      summary: Generar el pdf de un Resumen de Reversiones
+      description: Retorna el pdf
+      operationId: getReversionpdf
+      requestBody:
+        $ref: "#/components/requestBodies/Reversion"
+      responses:
+        "200":
+          description: Operacion exitosa
+        "400":
+          description: Error de Validación
+          content:
+            application/pdf:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationResponse"
+  /reversion/status:
+    get:
+      tags:
+        - voided
+      summary: Obtiene el estado del ticket
+      description: Retorna el XML
+      operationId: getReversionStatus
+      parameters:
+        - name: ticket
+          in: query
+          description: Ticket de Resumen de Reversiones
+          schema:
+            type: string
+        - name: ruc
+          in: query
+          description: RUC de empresa (Multiples Empresas)
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Operacion exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResult"
+  /configuration/:
+    post:
+      tags:
+        - configuration
+      summary: Guarda el certificado y logo
+      description: Guarda archivos de configuración
+      operationId: saveConfiguration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FilesData"
+        description: archivos en base64
+        required: true
+      responses:
+        "200":
+          description: Operacion exitosa
+  /sale/qr:
+    post:
+      tags:
+        - sale
+      summary: Generar el QR de una Venta
+      description: Retorna la imagen del QR
+      operationId: getSaleQr
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QrParameter"
+        description: Comprobante
+        required: true
+      responses:
+        "200":
+          description: Operacion exitosa
+  /configuration/company/{ruc}:
+    get:
+      tags:
+        - configuration
+      summary: Consultar estado de empresa
+      description: Retorna el entorno activo y la configuración efectiva de la empresa (sin exponer claves secretas ni certificados).
+      operationId: getCompanyConfiguration
+      parameters:
+        - name: ruc
+          in: path
+          description: RUC de la empresa
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: Token de autenticación
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Configuración de la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyConfiguration"
+        "404":
+          description: Empresa no encontrada
+    put:
+      tags:
+        - configuration
+      summary: Registrar o actualizar empresa
+      description: Registra o actualiza la configuración de una empresa para facturación electrónica.
+      operationId: saveCompanyConfiguration
+      parameters:
+        - name: ruc
+          in: path
+          description: RUC de la empresa
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: Token de autenticación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - SOL_USER
+                - SOL_PASS
+                - certificate
+              properties:
+                SOL_USER:
+                  type: string
+                  example: 20000000001MODDATOS
+                SOL_PASS:
+                  type: string
+                  example: moddatos
+                certificate:
+                  type: string
+                  description: Certificado .pem codificado en base64
+                  example: "<certificado .pem en base64>"
+                FE_URL:
+                  type: string
+                  example: https://e-factura.sunat.gob.pe/ol-ti-itcpfegem/billService
+                RE_URL:
+                  type: string
+                GUIA_URL:
+                  type: string
+                AUTH_URL:
+                  type: string
+                API_URL:
+                  type: string
+                CLIENT_ID:
+                  type: string
+                CLIENT_SECRET:
+                  type: string
+                environment:
+                  type: string
+                  description: Entorno activo (beta, production o el nombre de un entorno definido en environments)
+                  example: production
+                environments:
+                  type: object
+                  description: Configuración por entorno (nombre => configuración). Si se omite, se conservan los entornos existentes.
+                  additionalProperties:
+                    $ref: "#/components/schemas/CompanyEnvironment"
+      responses:
+        "200":
+          description: Empresa registrada o actualizada correctamente
+        "400":
+          description: Datos inválidos
+    delete:
+      tags:
+        - configuration
+      summary: Eliminar empresa
+      description: Elimina la configuración registrada de una empresa.
+      operationId: deleteCompanyConfiguration
+      parameters:
+        - name: ruc
+          in: path
+          description: RUC de la empresa
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: Token de autenticación
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Empresa eliminada correctamente
+  /configuration/company/{ruc}/logo:
+    put:
+      tags:
+        - configuration
+      summary: Subir logo de empresa
+      description: Sube o actualiza el logo de una empresa en base64.
+      operationId: saveCompanyLogo
+      parameters:
+        - name: ruc
+          in: path
+          description: RUC de la empresa
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: Token de autenticación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - logo
+              properties:
+                logo:
+                  type: string
+                  description: Logo codificado en base64
+                  example: "<logo en base64>"
+      responses:
+        "200":
+          description: Logo registrado o actualizado correctamente
+    delete:
+      tags:
+        - configuration
+      summary: Eliminar logo de empresa
+      description: Elimina el logo registrado de una empresa.
+      operationId: deleteCompanyLogo
+      parameters:
+        - name: ruc
+          in: path
+          description: RUC de la empresa
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: Token de autenticación
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Logo eliminado correctamente
+  /configuration/company/{ruc}/certificate:
+    put:
+      tags:
+        - configuration
+      summary: Actualizar solo el certificado de la empresa
+      description: >-
+        Reemplaza el certificado .pem de la raíz de la empresa sin cambiar ninguna otra clave de empresas.json.
+        Si la raíz ya referencia un archivo, se sobrescribe ese archivo y empresas.json no se modifica; si no,
+        se crea {ruc}-cert.pem y solo se agrega la clave certificate. Los entornos sin certificado propio heredan este.
+      operationId: updateCompanyCertificate
+      parameters:
+        - name: ruc
+          in: path
+          description: RUC de la empresa
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: Token de autenticación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificateUpdate"
+      responses:
+        "200":
+          description: Certificado actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateUpdateResult"
+        "400":
+          description: Falta el certificado, el base64 es inválido o el contenido no es un PEM con clave privada sin cifrar
+        "404":
+          description: Empresa no encontrada
+  /configuration/company/{ruc}/environment:
+    put:
+      tags:
+        - configuration
+      summary: Conmutar entorno activo
+      description: Cambia el entorno activo de la empresa (beta, production o un entorno definido) y lo persiste en empresas.json.
+      operationId: setCompanyEnvironment
+      parameters:
+        - name: ruc
+          in: path
+          description: RUC de la empresa
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: Token de autenticación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - environment
+              properties:
+                environment:
+                  type: string
+                  example: production
+      responses:
+        "200":
+          description: Entorno actualizado
+        "400":
+          description: Entorno inválido o no definido
+        "404":
+          description: Empresa no encontrada
+  /configuration/company/{ruc}/environments/{name}:
+    put:
+      tags:
+        - configuration
+      summary: Registrar o actualizar entorno
+      description: Registra o reemplaza la configuración de un entorno de la empresa. El certificado se guarda como {ruc}-{name}-cert.pem; si se omite, se conserva el anterior.
+      operationId: saveCompanyEnvironment
+      parameters:
+        - name: ruc
+          in: path
+          description: RUC de la empresa
+          required: true
+          schema:
+            type: string
+        - name: name
+          in: path
+          description: Nombre del entorno (letras, dígitos, "_", "." y "-")
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: Token de autenticación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompanyEnvironment"
+      responses:
+        "200":
+          description: Entorno registrado o actualizado correctamente
+        "400":
+          description: Nombre inválido o sin datos
+        "404":
+          description: Empresa no encontrada
+    delete:
+      tags:
+        - configuration
+      summary: Eliminar entorno
+      description: Elimina un entorno de la empresa y su certificado. Si era el entorno activo, la empresa vuelve a usar su configuración raíz.
+      operationId: deleteCompanyEnvironment
+      parameters:
+        - name: ruc
+          in: path
+          description: RUC de la empresa
+          required: true
+          schema:
+            type: string
+        - name: name
+          in: path
+          description: Nombre del entorno
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: Token de autenticación
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Entorno eliminado correctamente
+        "404":
+          description: Empresa o entorno no encontrado
+  /configuration/company/{ruc}/environments/{name}/certificate:
+    put:
+      tags:
+        - configuration
+      summary: Actualizar solo el certificado de un entorno
+      description: >-
+        Reemplaza el certificado .pem de un entorno ya definido sin cambiar ninguna otra clave del bloque ni de
+        empresas.json. Si el bloque ya referencia un archivo, se sobrescribe ese archivo (también para los entornos
+        que lo comparten, listados en sharedWith) y empresas.json no se modifica; si no, se crea {ruc}-{name}-cert.pem
+        y solo se agrega la clave certificate al bloque. No crea entornos nuevos.
+      operationId: updateCompanyEnvironmentCertificate
+      parameters:
+        - name: ruc
+          in: path
+          description: RUC de la empresa
+          required: true
+          schema:
+            type: string
+        - name: name
+          in: path
+          description: Nombre de un entorno definido
+          required: true
+          schema:
+            type: string
+        - name: token
+          in: query
+          description: Token de autenticación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificateUpdate"
+      responses:
+        "200":
+          description: Certificado actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateUpdateResult"
+        "400":
+          description: Nombre de entorno inválido, falta el certificado, el base64 es inválido o el contenido no es un PEM con clave privada sin cifrar
+        "404":
+          description: Empresa o entorno no encontrado
+servers:
+  - url: http://lycet.api/api/v1
+  - url: https://lycet.api/api/v1
+components:
+  requestBodies:
+    Note:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Note"
+      description: Comprobante
+      required: true
+    Invoice:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Invoice"
+      description: Comprobante
+      required: true
+    InvoicePdf:
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Invoice"
+              - $ref: "#/components/schemas/PdfOptions"
+      description: Comprobante y opciones del PDF
+      required: true
+    NotePdf:
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Note"
+              - $ref: "#/components/schemas/PdfOptions"
+      description: Comprobante y opciones del PDF
+      required: true
+    Summary:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Summary"
+      description: Comprobante
+      required: true
+    Voided:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Voided"
+      description: Comprobante
+      required: true
+    Despatch:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Despatch"
+      description: Comprobante
+      required: true
+    Retention:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Retention"
+      description: Comprobante
+      required: true
+    Perception:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Perception"
+      description: Comprobante
+      required: true
+    Reversion:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Reversion"
+      description: Comprobante
+      required: true
+  securitySchemes:
+    ApiToken:
+      name: token
+      type: apiKey
+      in: query
+      description: Api Token
+  schemas:
+    CompanyEnvironment:
+      type: object
+      description: Configuración de un entorno. Las claves no definidas se heredan de la raíz de la empresa y luego del .env.
+      properties:
+        SOL_USER:
+          type: string
+          example: 20000000001REAL
+        SOL_PASS:
+          type: string
+        certificate:
+          type: string
+          description: Certificado .pem codificado en base64
+        FE_URL:
+          type: string
+        RE_URL:
+          type: string
+        GUIA_URL:
+          type: string
+        AUTH_URL:
+          type: string
+        API_URL:
+          type: string
+        CLIENT_ID:
+          type: string
+        CLIENT_SECRET:
+          type: string
+    CertificateUpdate:
+      type: object
+      required:
+        - certificate
+      properties:
+        certificate:
+          type: string
+          description: >-
+            Certificado .pem codificado en base64. Debe contener la clave privada sin cifrar y su certificado.
+            Se guarda tal como se envía.
+          example: "<certificado .pem en base64>"
+    CertificateUpdateResult:
+      type: object
+      properties:
+        ruc:
+          type: string
+          example: "20000000001"
+        environment:
+          type: string
+          nullable: true
+          description: Entorno actualizado; null para la raíz
+          example: production
+        message:
+          type: string
+          example: Certificate updated
+        subject:
+          type: string
+          nullable: true
+          description: CN del certificado
+        validFrom:
+          type: string
+          format: date-time
+        validTo:
+          type: string
+          format: date-time
+        expired:
+          type: boolean
+          description: true si el certificado ya venció (se guarda igual)
+        sharedWith:
+          type: array
+          items:
+            type: string
+          description: Otros entornos (o "root") que usan el mismo archivo y también reciben el certificado nuevo
+          example: ["beta"]
+    CompanyConfiguration:
+      type: object
+      properties:
+        ruc:
+          type: string
+        environment:
+          type: string
+          nullable: true
+          description: Entorno activo
+        environments:
+          type: array
+          items:
+            type: string
+          description: Nombres de los entornos definidos
+        hasLogo:
+          type: boolean
+        hasCertificate:
+          type: boolean
+        SOL_USER:
+          type: string
+        FE_URL:
+          type: string
+          nullable: true
+        RE_URL:
+          type: string
+          nullable: true
+        GUIA_URL:
+          type: string
+          nullable: true
+        AUTH_URL:
+          type: string
+          nullable: true
+          description: URL efectiva de autenticación de la API de GRE. En production, sin valor en el entorno ni en la raíz, usa https://api-seguridad.sunat.gob.pe/v1
+        API_URL:
+          type: string
+          nullable: true
+          description: URL efectiva de la API de GRE. En production, sin valor en el entorno ni en la raíz, usa https://api-cpe.sunat.gob.pe/v1
+        CLIENT_ID:
+          type: string
+    PdfOptions:
+      type: object
+      properties:
+        parameters:
+          type: object
+          description: Opciones del PDF, se envían junto a los datos del comprobante.
+          properties:
+            user:
+              type: object
+              properties:
+                extras:
+                  type: array
+                  description: Filas adicionales que se muestran al final del PDF (ejm. vendedor, orden de compra).
+                  items:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                        example: Vendedor
+                      value:
+                        type: string
+                        example: Juan Pérez
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    CdrResponse:
+      type: object
+      properties:
+        accepted:
+          type: boolean
+          readOnly: true
+        id:
+          type: string
+        code:
+          type: string
+        description:
+          type: string
+        notes:
+          type: array
+          items:
+            type: string
+    BillResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          $ref: "#/components/schemas/Error"
+        cdrZip:
+          type: string
+          format: byte
+        cdrResponse:
+          $ref: "#/components/schemas/CdrResponse"
+    SummaryResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          $ref: "#/components/schemas/Error"
+        ticket:
+          type: string
+    StatusResult:
+      type: object
+      properties:
+        cdrZip:
+          type: string
+          format: byte
+        cdrResponse:
+          $ref: "#/components/schemas/CdrResponse"
+        success:
+          type: boolean
+        error:
+          $ref: "#/components/schemas/Error"
+        code:
+          type: string
+    DocumentResponse:
+      type: object
+      properties:
+        xml:
+          type: string
+        hash:
+          type: string
+          description: Resumen de la Firma Digital
+        sunatResponse:
+          $ref: "#/components/schemas/BillResult"
+    SummaryResponse:
+      type: object
+      properties:
+        xml:
+          type: string
+        hash:
+          type: string
+          description: Resumen de la Firma Digital
+        sunatResponse:
+          $ref: "#/components/schemas/SummaryResult"
+    ValidationResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        field:
+          type: string
+    FilesData:
+      type: object
+      properties:
+        certificate:
+          type: string
+          description: certificado PEM en formato base64
+        logo:
+          type: string
+          description: logo png en formato base64
+    QrParameter:
+      type: object
+      properties:
+        ruc:
+          type: string
+          description: ruc del emisor
+        tipo:
+          type: string
+          description: tipo de comprobante
+        serie:
+          type: string
+        numero:
+          type: string
+        emision:
+          type: string
+          format: date
+          description: fecha de emisión
+        igv:
+          type: number
+          format: float
+        total:
+          type: number
+          format: float
+          description: total importe de venta
+        clienteTipo:
+          type: string
+          description: Tipo de documento del cliente
+        clienteNumero:
+          type: string
+          description: Numero de documento del cliente
